@@ -484,3 +484,34 @@ func TestAddReposFromDetachedSourceStoresWorkspaceBranch(t *testing.T) {
 		t.Errorf("worktree is on %q, want feat/detached", got)
 	}
 }
+
+func TestRemoveReposForceKeepsBaseBranch(t *testing.T) {
+	env := setupTestEnv(t)
+	api := env.createRepo("api")
+	web := env.createRepo("web")
+	base := env.run(api, "git", "symbolic-ref", "--short", "HEAD")
+	// Base clones sit detached, so a workspace can check out the base branch itself.
+	env.run(api, "git", "checkout", "-q", "--detach")
+	env.run(web, "git", "checkout", "-q", "--detach")
+	if err := env.createWorkspace("on-base", base, []string{"api", "web"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	ws, _ := env.svc.State.GetWorkspace("on-base")
+	wt := ws.FindRepo("api").WorktreePath
+	env.run(wt, "git", "commit", "-q", "--allow-empty", "-m", "unpushed work")
+	tip := env.run(wt, "git", "rev-parse", "HEAD")
+
+	if err := env.svc.RemoveReposWithOptions("on-base", []string{"api"}, RemoveOptions{Force: true}); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+
+	if got := env.run(api, "git", "rev-parse", "refs/heads/"+base); got != tip {
+		t.Fatalf("base branch %s should keep its tip %s, got %q", base, tip, got)
+	}
+	if saved, _ := env.svc.State.GetWorkspace("on-base"); saved.FindRepo("api") != nil {
+		t.Fatal("api should be removed from state")
+	}
+	if _, err := os.Stat(wt); !os.IsNotExist(err) {
+		t.Fatalf("api worktree should be removed, got %v", err)
+	}
+}

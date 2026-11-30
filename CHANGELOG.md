@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Grove no longer deletes a repository's base branch, with or without `--force`. When a workspace recorded the base branch, `gw remove-repo` and `gw delete` deleted it with its unpushed commits. Grove keeps the branch and logs why. When it cannot resolve the base branch, it keeps every branch.
+
 ## v2.1.0
 
 ### Features

@@ -1,6 +1,7 @@
 package gitops
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -850,5 +851,50 @@ func TestCheckBranchName(t *testing.T) {
 		if err := CheckBranchName(bad); err == nil {
 			t.Errorf("CheckBranchName(%q) = nil, want error", bad)
 		}
+	}
+}
+
+func TestDeleteBranchKeepsOriginDefaultBranch(t *testing.T) {
+	repo := initTestRepo(t)
+	base := currentBranch(t, repo)
+	run(t, repo, "git", "checkout", "-q", "--detach")
+
+	err := DeleteBranch(repo, base, true)
+	if !errors.Is(err, ErrProtectedBranch) {
+		t.Fatalf("expected ErrProtectedBranch, got %v", err)
+	}
+	if !BranchExists(repo, base) {
+		t.Fatalf("base branch %s was deleted", base)
+	}
+}
+
+func TestDeleteBranchKeepsConfiguredBaseBranch(t *testing.T) {
+	repo := initTestRepo(t)
+	t.Cleanup(ClearGroveConfigCache)
+	ClearGroveConfigCache()
+	os.WriteFile(filepath.Join(repo, ".grove.toml"), []byte("base_branch = \"stage\"\n"), 0o644)
+	CreateBranch(repo, "stage", "")
+
+	err := DeleteBranch(repo, "stage", true)
+	if !errors.Is(err, ErrProtectedBranch) {
+		t.Fatalf("expected ErrProtectedBranch, got %v", err)
+	}
+	if !BranchExists(repo, "stage") {
+		t.Fatal("configured base branch stage was deleted")
+	}
+}
+
+func TestDeleteBranchKeepsBranchWhenBaseUnresolved(t *testing.T) {
+	repo := filepath.Join(t.TempDir(), "repo")
+	run(t, filepath.Dir(repo), "git", "init", "-q", "-b", "trunk", repo)
+	run(t, repo, "git", "-c", "user.email=test@test.com", "-c", "user.name=Test", "commit", "-q", "--allow-empty", "-m", "initial")
+	CreateBranch(repo, "feat/x", "")
+
+	err := DeleteBranch(repo, "feat/x", true)
+	if !errors.Is(err, ErrProtectedBranch) {
+		t.Fatalf("expected ErrProtectedBranch, got %v", err)
+	}
+	if !BranchExists(repo, "feat/x") {
+		t.Fatal("branch was deleted although the base branch could not be resolved")
 	}
 }

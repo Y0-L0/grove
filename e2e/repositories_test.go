@@ -361,3 +361,31 @@ func TestRecursiveRepositoryDiscovery(t *testing.T) {
 		}
 	})
 }
+
+func TestRemovingABaseBranchWorkspaceKeepsTheBranch(t *testing.T) {
+	forEachUser(t, func(t *testing.T, env *env) {
+		auth := env.createRepoWithHistory("svc-auth", 1)
+		api := env.createRepoWithHistory("svc-api", 1)
+		base := env.currentBranch(auth)
+		// Base clones sit detached, so a workspace can check out the base branch itself.
+		env.git(auth, "checkout", "-q", "--detach")
+		env.git(api, "checkout", "-q", "--detach")
+		env.init()
+		env.mustGW("create", "on-base", "--branch", base, "--repos", "svc-auth,svc-api")
+		env.git(env.worktree("on-base", "svc-auth"), "commit", "-q", "--allow-empty", "-m", "unpushed")
+		env.git(env.worktree("on-base", "svc-api"), "commit", "-q", "--allow-empty", "-m", "unpushed")
+		authTip := env.git(env.worktree("on-base", "svc-auth"), "rev-parse", "HEAD")
+		apiTip := env.git(env.worktree("on-base", "svc-api"), "rev-parse", "HEAD")
+
+		env.mustGW("remove-repo", "on-base", "-r", "svc-auth", "-f")
+		env.requireMissing(env.worktree("on-base", "svc-auth"))
+		if got := env.git(auth, "rev-parse", "refs/heads/"+base); strings.TrimSpace(got) != strings.TrimSpace(authTip) {
+			t.Fatalf("remove-repo -f moved or deleted %s in svc-auth: got %q, want %q", base, got, authTip)
+		}
+
+		env.mustGW("delete", "on-base", "--force")
+		if got := env.git(api, "rev-parse", "refs/heads/"+base); strings.TrimSpace(got) != strings.TrimSpace(apiTip) {
+			t.Fatalf("delete --force moved or deleted %s in svc-api: got %q, want %q", base, got, apiTip)
+		}
+	})
+}
