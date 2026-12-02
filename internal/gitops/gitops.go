@@ -807,8 +807,13 @@ func CheckBranchName(name string) error {
 	if strings.HasPrefix(name, "-") {
 		return fmt.Errorf("invalid branch name %q", name)
 	}
-	if _, err := runGit("", "check-ref-format", "--branch", name); err != nil {
+	out, err := runGit("", "check-ref-format", "--branch", name)
+	if err == nil {
+		return nil
+	}
+	// git exits 128 for an invalid name and when it cannot run at all; only its message tells them apart.
+	if strings.Contains(out, "is not a valid branch name") {
 		return fmt.Errorf("invalid branch name %q", name)
 	}
-	return nil
+	return fmt.Errorf("checking branch name %q: %w", name, err)
 }

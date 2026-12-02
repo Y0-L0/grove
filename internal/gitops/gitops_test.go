@@ -2,9 +2,11 @@ package gitops
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -848,9 +850,30 @@ func TestCheckBranchName(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"bad..name", "has space", "trailing/", "x.lock", "-dash"} {
-		if err := CheckBranchName(bad); err == nil {
-			t.Errorf("CheckBranchName(%q) = nil, want error", bad)
+		want := fmt.Sprintf("invalid branch name %q", bad)
+		if err := CheckBranchName(bad); err == nil || err.Error() != want {
+			t.Errorf("CheckBranchName(%q) = %v, want %s", bad, err, want)
 		}
+	}
+}
+
+func TestCheckBranchNameReportsGitFailure(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows cannot remove the working directory")
+	}
+	gone := filepath.Join(t.TempDir(), "gone")
+	if err := os.Mkdir(gone, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(gone)
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+
+	err := CheckBranchName("feat-x")
+	var gitErr *GitError
+	if !errors.As(err, &gitErr) || strings.Contains(err.Error(), "invalid branch name") {
+		t.Fatalf("CheckBranchName from a deleted directory = %v, want the git error", err)
 	}
 }
 
