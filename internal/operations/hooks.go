@@ -53,9 +53,16 @@ func RegisterHooks(hooks ...Hooks) {
 type ShellHooks struct{}
 
 func (ShellHooks) ResolveBranch(req CreateRequest) (string, error) {
-	return lifecycle.Resolve("resolve_branch", lifecycleVars(models.Workspace{
+	branch, err := lifecycle.Resolve("resolve_branch", lifecycleVars(models.Workspace{
 		Name: req.Name, Branch: req.Options.Branch, Source: req.Options.Source,
 	}))
+	if err != nil {
+		return "", err
+	}
+	if err := gitops.CheckBranchName(branch); err != nil {
+		return "", fmt.Errorf("resolve_branch hook output: %w", err)
+	}
+	return branch, nil
 }
 
 func (ShellHooks) PostCreate(ws models.Workspace) error {
@@ -132,7 +139,7 @@ func (s *Service) callResolver(req CreateRequest) (string, error) {
 			return "", err
 		}
 		if err := gitops.CheckBranchName(branch); err != nil {
-			return "", fmt.Errorf("resolve_branch hook output: %w", err)
+			return "", err
 		}
 		req.Options.Branch = branch
 	}

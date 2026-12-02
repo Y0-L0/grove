@@ -2,8 +2,11 @@ package operations
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/nicksenap/grove/internal/config"
 	"github.com/nicksenap/grove/internal/lifecycle"
 	"github.com/nicksenap/grove/internal/models"
 	"github.com/nicksenap/grove/internal/workspace"
@@ -90,6 +93,24 @@ func TestInvalidGoBranchStopsResolution(t *testing.T) {
 	var hookErr *HookError
 	if !errors.As(err, &hookErr) || hookErr.Hook != "resolve_branch" {
 		t.Fatalf("error = %v, want resolve_branch failure", err)
+	}
+	if want := `invalid branch name "bad..branch"`; err.Error() != want {
+		t.Fatalf("error = %v, want %s", err, want)
+	}
+}
+
+func TestShellResolverNamesHookForInvalidOutput(t *testing.T) {
+	origPath := config.ConfigPath
+	config.ConfigPath = filepath.Join(t.TempDir(), "config.toml")
+	t.Cleanup(func() { config.ConfigPath = origPath })
+	if err := os.WriteFile(config.ConfigPath, []byte("[hooks]\nresolve_branch = \"echo bad..name\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := Service{Hooks: []Hooks{ShellHooks{}}}
+	_, err := svc.ResolveBranch(CreateRequest{Name: "login", Options: workspace.CreateOpts{Branch: "login"}})
+	if want := `resolve_branch hook output: invalid branch name "bad..name"`; err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %s", err, want)
 	}
 }
 
