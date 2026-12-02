@@ -858,8 +858,26 @@ func TestCheckBranchName(t *testing.T) {
 }
 
 func TestCheckBranchNameReportsGitFailure(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	err := CheckBranchName("feat-x")
+	var gitErr *GitError
+	if !errors.As(err, &gitErr) || strings.Contains(err.Error(), "invalid branch name") {
+		t.Fatalf("CheckBranchName without git = %v, want the git error", err)
+	}
+}
+
+func TestCheckBranchNameIgnoresWorkingDirectory(t *testing.T) {
+	repo := initTestRepo(t)
+	run(t, repo, "git", "checkout", "-q", "-b", "previous")
+	run(t, repo, "git", "checkout", "-q", "-")
+	t.Chdir(repo)
+	if err := CheckBranchName("@{-1}"); err == nil {
+		t.Error("CheckBranchName(@{-1}) inside a repository = nil, want error")
+	}
+
 	if runtime.GOOS == "windows" {
-		t.Skip("Windows cannot remove the working directory")
+		return // Windows cannot remove the working directory.
 	}
 	gone := filepath.Join(t.TempDir(), "gone")
 	if err := os.Mkdir(gone, 0o755); err != nil {
@@ -869,11 +887,8 @@ func TestCheckBranchNameReportsGitFailure(t *testing.T) {
 	if err := os.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
-
-	err := CheckBranchName("feat-x")
-	var gitErr *GitError
-	if !errors.As(err, &gitErr) || strings.Contains(err.Error(), "invalid branch name") {
-		t.Fatalf("CheckBranchName from a deleted directory = %v, want the git error", err)
+	if err := CheckBranchName("feat-x"); err != nil {
+		t.Errorf("CheckBranchName from a deleted directory = %v, want nil", err)
 	}
 }
 

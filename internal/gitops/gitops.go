@@ -803,11 +803,12 @@ func FetchPrune(repo string) error {
 
 // CheckBranchName reports whether name is a valid git branch name, using
 // `git check-ref-format --branch`. It needs no repository.
+// It runs in / because git reads the working directory and, inside a repository, expands @{-N} to a real branch.
 func CheckBranchName(name string) error {
 	if strings.HasPrefix(name, "-") {
 		return fmt.Errorf("invalid branch name %q", name)
 	}
-	out, err := runGit("", "check-ref-format", "--branch", name)
+	out, err := runGit("/", "check-ref-format", "--branch", name)
 	if err == nil {
 		return nil
 	}

@@ -4,7 +4,8 @@
 
 ### Fixes
 
-- `gw create` and `gw reopen` show git's own error when the branch-name check cannot run git, for example from a deleted working directory. Before, they reported a valid branch as `invalid branch name`.
+- `gw create` and `gw reopen` check the branch name the same way from any directory. From a deleted working directory they rejected every branch, and inside a repository they accepted `@{-1}` as the previous branch.
+- `gw create` and `gw reopen` show git's own error when the branch-name check cannot run git. Before, they reported a valid branch as `invalid branch name`.
 - An invalid branch from `--branch` or `owner_prefix` is reported as `invalid branch name`. Only output of a configured `resolve_branch` hook names the hook. Before, every invalid branch blamed the hook, configured or not.
 - Grove no longer deletes a repository's base branch, with or without `--force`. When a workspace recorded the base branch, `gw remove-repo` and `gw delete` deleted it with its unpushed commits. Grove keeps the branch and logs why. When it cannot resolve the base branch, it keeps every branch.
 
