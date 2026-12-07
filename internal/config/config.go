@@ -23,6 +23,9 @@ var (
 	DefaultWorkspaceDir string
 )
 
+// OwnerPrefixEnv names the variable that overrides owner_prefix for one process; empty means unset.
+const OwnerPrefixEnv = "GROVE_OWNER_PREFIX"
+
 func init() {
 	home, _ := os.UserHomeDir()
 	GroveDir = filepath.Join(home, ".grove")
@@ -53,6 +56,11 @@ func Load() (*models.Config, error) {
 		if err := Save(&cfg); err != nil {
 			return nil, fmt.Errorf("migrating config: %w", err)
 		}
+	}
+
+	// Applied after the migration save above; Save writes the file's own owner_prefix either way.
+	if prefix := os.Getenv(OwnerPrefixEnv); prefix != "" {
+		cfg.OverrideOwnerPrefix(prefix)
 	}
 
 	// Default workspace dir
@@ -115,7 +123,7 @@ func Save(cfg *models.Config) error {
 	}
 
 	enc := toml.NewEncoder(f)
-	if err := enc.Encode(cfg); err != nil {
+	if err := enc.Encode(cfg.Persisted()); err != nil {
 		f.Close()
 		os.Remove(tmp)
 		return err

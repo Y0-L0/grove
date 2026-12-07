@@ -24,6 +24,7 @@ type env struct {
 	wsDir    string
 	timeout  time.Duration
 	bin      string
+	extraEnv []string
 }
 
 type userProfile struct {
@@ -185,7 +186,8 @@ func (e *env) cmdEnv() []string {
 			strings.HasPrefix(kv, "GIT_WORK_TREE="),
 			strings.HasPrefix(kv, "GIT_INDEX_FILE="),
 			strings.HasPrefix(kv, "GIT_CEILING_DIRECTORIES="),
-			strings.HasPrefix(kv, "ZELLIJ_SESSION_NAME="):
+			strings.HasPrefix(kv, "ZELLIJ_SESSION_NAME="),
+			strings.HasPrefix(kv, "GROVE_OWNER_PREFIX="):
 			continue
 		}
 		out = append(out, kv)
@@ -197,7 +199,18 @@ func (e *env) cmdEnv() []string {
 		"GIT_CEILING_DIRECTORIES=/",
 		"GIT_CONFIG_NOSYSTEM=1",
 	)
-	return out
+	return append(out, e.extraEnv...)
+}
+
+// setEnv sets a variable for every later gw call of this environment.
+func (e *env) setEnv(key, value string) {
+	for i, kv := range e.extraEnv {
+		if strings.HasPrefix(kv, key+"=") {
+			e.extraEnv[i] = key + "=" + value
+			return
+		}
+	}
+	e.extraEnv = append(e.extraEnv, key+"="+value)
 }
 
 func (e *env) runGW(dir string, args ...string) cmdResult {

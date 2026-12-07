@@ -198,7 +198,11 @@ context = "/home/alice/contexts/private"
 
 `gw create login -r api` creates a `work` workspace on branch `alice/login`.
 An explicit `--branch` overrides the owner-prefix default.
-Without `owner_prefix`, supply `--branch`; `--track` always requires it.
+`GROVE_OWNER_PREFIX` in the environment overrides `owner_prefix` for that process,
+for example when several people share one account.
+An empty value counts as unset.
+Grove never writes the variable's value to `config.toml`.
+Without either, supply `--branch`; `--track` always requires it.
 `--no-hooks` also skips owner-prefix derivation.
 Without `--branch`, it uses the workspace name as the branch name.
 Shell resolvers still run after Go resolvers and can change the resulting branch.

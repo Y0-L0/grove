@@ -60,7 +60,8 @@ resolve_branch = "echo erebe/{branch}"                            # prefix
 
 - **Input:** `{branch}` from the preceding Go resolver,
   `{name}` and the `{source_*}` placeholders.
-  This fork's Go resolver derives `<owner_prefix>/<name>` when `--branch` is omitted.
+  This fork's Go resolver derives `<owner_prefix>/<name>` when `--branch` is omitted;
+  `GROVE_OWNER_PREFIX` overrides `owner_prefix`.
   `{path}` is empty because the workspace does not exist yet.
   stdin is not attached.
 - **Output:** stdout must be exactly one non-empty line; surrounding whitespace is trimmed. The result must be a valid git branch name (`git check-ref-format --branch`). Printing `{branch}` back unchanged is fine.

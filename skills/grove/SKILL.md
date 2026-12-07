@@ -49,7 +49,8 @@ gw create -b feat/login -p backend         # name derived from branch: feat-logi
 gw create pr-123 -b their-branch -r api --track   # check out an existing remote branch
 ```
 
-Without `--branch`, configure `owner_prefix` in `~/.grove/config.toml` first.
+Without `--branch`, configure `owner_prefix` in `~/.grove/config.toml` first,
+or set `GROVE_OWNER_PREFIX`, which overrides it.
 The default branch is `<owner_prefix>/<name>`.
 When the user requests `--no-hooks`, the default branch is the workspace name alone,
 and `owner_prefix` is not required.

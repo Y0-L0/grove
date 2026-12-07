@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- `GROVE_OWNER_PREFIX` overrides `owner_prefix` from `~/.grove/config.toml`, so people who share one account can each create branches under their own prefix. An empty value counts as unset. Commands that write `config.toml` back, such as `gw preset add` and `gw add-dir`, keep the file's own `owner_prefix`. The error without a prefix names the variable.
+
 ## v2.1.1
 
 ### Fixes

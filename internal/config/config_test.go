@@ -12,6 +12,8 @@ import (
 // setupTestEnv sets up a temp directory and overrides package-level paths.
 func setupTestEnv(t *testing.T) string {
 	t.Helper()
+	// Load reads the override; agents run tests in shells that export it.
+	t.Setenv(OwnerPrefixEnv, "")
 	dir := t.TempDir()
 	GroveDir = filepath.Join(dir, ".grove")
 	ConfigPath = filepath.Join(GroveDir, "config.toml")

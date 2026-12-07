@@ -107,6 +107,27 @@ type Config struct {
 	Hooks              map[string]Hook          `toml:"hooks"`
 	// Legacy field — auto-migrated to RepoDirs
 	ReposDir string `toml:"repos_dir"`
+
+	// The file's own owner_prefix, set only while OwnerPrefix holds an override; unexported, so never encoded.
+	fileOwnerPrefix *string
+}
+
+// OverrideOwnerPrefix makes prefix the effective OwnerPrefix without changing what Persisted writes.
+func (c *Config) OverrideOwnerPrefix(prefix string) {
+	if c.fileOwnerPrefix == nil {
+		own := c.OwnerPrefix
+		c.fileOwnerPrefix = &own
+	}
+	c.OwnerPrefix = prefix
+}
+
+// Persisted returns the configuration as the file should hold it, with the file's own owner_prefix.
+func (c *Config) Persisted() *Config {
+	out := *c
+	if c.fileOwnerPrefix != nil {
+		out.OwnerPrefix = *c.fileOwnerPrefix
+	}
+	return &out
 }
 
 // WorkspaceType selects the context repository for a workspace type.

@@ -30,6 +30,7 @@ Global flags: `--verbose` (debug log to `~/.grove/grove.log`), `-n`/`--no-hooks`
 New workspaces default to type `work` and live at `<workspace_dir>/<type>/<name>/`.
 Names are unique across types.
 Without `-b`, creation requires `owner_prefix` in `~/.grove/config.toml`
+or `GROVE_OWNER_PREFIX`, which overrides it,
 and derives the branch as `<owner_prefix>/<name>`.
 With `--no-hooks`, the default branch is the workspace name alone,
 and `owner_prefix` is not required.

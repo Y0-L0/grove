@@ -20,7 +20,7 @@ func (Hooks) ResolveBranch(req operations.CreateRequest) (string, error) {
 		return req.Options.Branch, nil
 	}
 	if req.Options.Cfg == nil || req.Options.Cfg.OwnerPrefix == "" {
-		return "", errors.New("set owner_prefix in config.toml or supply --branch")
+		return "", errors.New("set " + config.OwnerPrefixEnv + " or owner_prefix in config.toml, or supply --branch")
 	}
 	return req.Options.Cfg.OwnerPrefix + "/" + req.Name, nil
 }
